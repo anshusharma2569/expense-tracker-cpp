@@ -1,5 +1,7 @@
+#include <fstream>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -58,6 +60,59 @@ void addExpense(std::vector<Expense>& expenses) {
     expenses.push_back(item);
 }
 
+// Saves all expenses to expenses.csv, replacing commas in descriptions with spaces.
+void saveExpenses(const std::vector<Expense>& expenses) {
+    std::ofstream file("expenses.csv");
+    if (!file) {
+        return;
+    }
+
+    for (std::size_t i = 0; i < expenses.size(); ++i) {
+        std::string desc = expenses[i].description;
+        for (std::size_t j = 0; j < desc.size(); ++j) {
+            if (desc[j] == ',') {
+                desc[j] = ' ';
+            }
+        }
+
+        file << expenses[i].date << ","
+             << expenses[i].type << ","
+             << expenses[i].amount << ","
+             << desc << "\n";
+    }
+}
+
+// Loads expenses from expenses.csv when the program starts.
+void loadExpenses(std::vector<Expense>& expenses) {
+    std::ifstream file("expenses.csv");
+    if (!file) {
+        return;
+    }
+
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.empty()) {
+            continue;
+        }
+
+        std::stringstream ss(line);
+        Expense item;
+        std::string amountText;
+
+        std::getline(ss, item.date, ',');
+        std::getline(ss, item.type, ',');
+        std::getline(ss, amountText, ',');
+        std::getline(ss, item.description);
+
+        std::stringstream amountStream(amountText);
+        if (!(amountStream >> item.amount)) {
+            continue;
+        }
+
+        expenses.push_back(item);
+    }
+}
+
 // Prints all recorded expenses to the console.
 void showAllExpenses(const std::vector<Expense>& expenses) {
     for (std::size_t i = 0; i < expenses.size(); ++i) {
@@ -71,6 +126,7 @@ void showAllExpenses(const std::vector<Expense>& expenses) {
 // Runs the main menu loop until the user chooses to exit.
 int main() {
     std::vector<Expense> expenses;
+    loadExpenses(expenses);
     int choice = 0;
 
     while (true) {
@@ -87,6 +143,7 @@ int main() {
 
         if (choice == 1) {
             addExpense(expenses);
+            saveExpenses(expenses);
         } else if (choice == 2) {
             showAllExpenses(expenses);
         } else if (choice == 8) {
