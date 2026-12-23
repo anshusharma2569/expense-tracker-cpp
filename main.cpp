@@ -29,18 +29,22 @@ bool isValidDate(int day, int month, int year) {
     return day <= daysInMonth[month - 1];
 }
 
-// Returns the weekday name (Sunday to Saturday) for a valid date.
-std::string dayOfWeek(int day, int month, int year) {
-    static const char* names[] = {
-        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
-    };
+// Returns the weekday index (0 = Sunday to 6 = Saturday) for a valid date.
+int dayOfWeekIndex(int day, int month, int year) {
     static const int offsets[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
 
     if (month < 3) {
         year -= 1;
     }
-    int index = (year + year / 4 - year / 100 + year / 400 + offsets[month - 1] + day) % 7;
-    return names[index];
+    return (year + year / 4 - year / 100 + year / 400 + offsets[month - 1] + day) % 7;
+}
+
+// Returns the weekday name (Sunday to Saturday) for a valid date.
+std::string dayOfWeek(int day, int month, int year) {
+    static const char* names[] = {
+        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
+    };
+    return names[dayOfWeekIndex(day, month, year)];
 }
 
 // Checks DD/MM/YYYY format and extracts day, month, and year if valid.
@@ -277,6 +281,130 @@ void showMonthTotal(const std::vector<Expense>& expenses) {
               << "Month total: " << total << '\n';
 }
 
+// Converts a valid date to a single day number for easy date math.
+long toDayNumber(int day, int month, int year) {
+    int a = (14 - month) / 12;
+    int y = year + 4800 - a;
+    int m = month + 12 * a - 3;
+    return day + (153L * m + 2) / 5 + 365L * y + y / 4 - y / 100 + y / 400 - 32045;
+}
+
+// Converts a day number back to day, month, and year.
+void fromDayNumber(long dayNum, int& day, int& month, int& year) {
+    long total = dayNum + 32044;
+    long century = (4 * total + 3) / 146097;
+    long rem = total - (146097 * century) / 4;
+    long yr = (4 * rem + 3) / 1461;
+    long doy = rem - (1461 * yr) / 4;
+    long mo = (5 * doy + 2) / 153;
+
+    day = static_cast<int>(doy - (153 * mo + 2) / 5 + 1);
+    month = static_cast<int>(mo + 3 - 12 * (mo / 10));
+    year = static_cast<int>(100 * century + yr - 4800 + (mo / 10));
+}
+
+// Formats day, month, and year as DD/MM/YYYY.
+std::string formatDate(int day, int month, int year) {
+    std::ostringstream out;
+    if (day < 10) {
+        out << '0';
+    }
+    out << day << '/';
+    if (month < 10) {
+        out << '0';
+    }
+    out << month << '/' << year;
+    return out.str();
+}
+
+// Asks the user for a valid DD/MM/YYYY date.
+void askDate(int& day, int& month, int& year) {
+    std::string input;
+    while (true) {
+        std::cout << "Date (DD/MM/YYYY): ";
+        std::getline(std::cin, input);
+        if (parseDate(input, day, month, year)) {
+            break;
+        }
+        std::cout << "Invalid date. Please use DD/MM/YYYY with a real date.\n";
+    }
+}
+
+// Finds the Sunday-to-Saturday day range and formatted dates for a given date.
+void getWeekRange(int day, int month, int year,
+                  long& startNum, long& endNum,
+                  std::string& sundayStr, std::string& saturdayStr) {
+    int dow = dayOfWeekIndex(day, month, year);
+    startNum = toDayNumber(day, month, year) - dow;
+    endNum = startNum + 6;
+
+    int sDay = 0, sMonth = 0, sYear = 0;
+    int eDay = 0, eMonth = 0, eYear = 0;
+    fromDayNumber(startNum, sDay, sMonth, sYear);
+    fromDayNumber(endNum, eDay, eMonth, eYear);
+
+    sundayStr = formatDate(sDay, sMonth, sYear);
+    saturdayStr = formatDate(eDay, eMonth, eYear);
+}
+
+// Prints all expenses in the Sunday-to-Saturday week containing a chosen date.
+void showExpensesForWeek(const std::vector<Expense>& expenses) {
+    int day = 0, month = 0, year = 0;
+    askDate(day, month, year);
+
+    long startNum = 0, endNum = 0;
+    std::string sundayStr, saturdayStr;
+    getWeekRange(day, month, year, startNum, endNum, sundayStr, saturdayStr);
+
+    std::cout << "Week: " << sundayStr << " to " << saturdayStr << '\n';
+
+    bool found = false;
+    for (std::size_t i = 0; i < expenses.size(); ++i) {
+        int eDay = 0, eMonth = 0, eYear = 0;
+        if (parseDate(expenses[i].date, eDay, eMonth, eYear)) {
+            long expNum = toDayNumber(eDay, eMonth, eYear);
+            if (expNum >= startNum && expNum <= endNum) {
+                std::cout << expenses[i].date << " | "
+                          << dayOfWeek(eDay, eMonth, eYear) << " | "
+                          << expenses[i].type << " | "
+                          << expenses[i].amount << " | "
+                          << expenses[i].description << '\n';
+                found = true;
+            }
+        }
+    }
+
+    if (!found) {
+        std::cout << "No expenses found for that week.\n";
+    }
+}
+
+// Prints the total amount spent in the Sunday-to-Saturday week containing a chosen date.
+void showWeekTotal(const std::vector<Expense>& expenses) {
+    int day = 0, month = 0, year = 0;
+    askDate(day, month, year);
+
+    long startNum = 0, endNum = 0;
+    std::string sundayStr, saturdayStr;
+    getWeekRange(day, month, year, startNum, endNum, sundayStr, saturdayStr);
+
+    std::cout << "Week: " << sundayStr << " to " << saturdayStr << '\n';
+
+    double total = 0.0;
+    for (std::size_t i = 0; i < expenses.size(); ++i) {
+        int eDay = 0, eMonth = 0, eYear = 0;
+        if (parseDate(expenses[i].date, eDay, eMonth, eYear)) {
+            long expNum = toDayNumber(eDay, eMonth, eYear);
+            if (expNum >= startNum && expNum <= endNum) {
+                total += expenses[i].amount;
+            }
+        }
+    }
+
+    std::cout << std::fixed << std::setprecision(2)
+              << "Week total: " << total << '\n';
+}
+
 // Runs the main menu loop until the user chooses to exit.
 int main() {
     std::vector<Expense> expenses;
@@ -302,8 +430,12 @@ int main() {
             showAllExpenses(expenses);
         } else if (choice == 3) {
             showExpensesForMonth(expenses);
+        } else if (choice == 4) {
+            showExpensesForWeek(expenses);
         } else if (choice == 5) {
             showMonthTotal(expenses);
+        } else if (choice == 6) {
+            showWeekTotal(expenses);
         } else if (choice == 8) {
             break;
         } else {
