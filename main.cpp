@@ -13,6 +13,58 @@ struct Expense {
     std::string description;
 };
 
+// Checks if a given day, month, and year form a real calendar date.
+bool isValidDate(int day, int month, int year) {
+    if (year <= 0 || month < 1 || month > 12 || day < 1) {
+        return false;
+    }
+
+    int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    bool isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+    if (isLeap && month == 2) {
+        daysInMonth[1] = 29;
+    }
+
+    return day <= daysInMonth[month - 1];
+}
+
+// Returns the weekday name (Sunday to Saturday) for a valid date.
+std::string dayOfWeek(int day, int month, int year) {
+    static const char* names[] = {
+        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
+    };
+    static const int offsets[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+
+    if (month < 3) {
+        year -= 1;
+    }
+    int index = (year + year / 4 - year / 100 + year / 400 + offsets[month - 1] + day) % 7;
+    return names[index];
+}
+
+// Checks DD/MM/YYYY format and extracts day, month, and year if valid.
+bool parseDate(const std::string& text, int& day, int& month, int& year) {
+    if (text.size() != 10 || text[2] != '/' || text[5] != '/') {
+        return false;
+    }
+
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        if (i == 2 || i == 5) {
+            continue;
+        }
+        if (text[i] < '0' || text[i] > '9') {
+            return false;
+        }
+    }
+
+    day = (text[0] - '0') * 10 + (text[1] - '0');
+    month = (text[3] - '0') * 10 + (text[4] - '0');
+    year = (text[6] - '0') * 1000 + (text[7] - '0') * 100 +
+           (text[8] - '0') * 10 + (text[9] - '0');
+
+    return isValidDate(day, month, year);
+}
+
 // Prints the main menu options to the console.
 void printMenu() {
     std::cout << "\n===== Expense Tracker =====\n"
@@ -31,8 +83,17 @@ void printMenu() {
 void addExpense(std::vector<Expense>& expenses) {
     Expense item;
 
-    std::cout << "Date (DD/MM/YYYY): ";
-    std::getline(std::cin, item.date);
+    int day = 0;
+    int month = 0;
+    int year = 0;
+    while (true) {
+        std::cout << "Date (DD/MM/YYYY): ";
+        std::getline(std::cin, item.date);
+        if (parseDate(item.date, day, month, year)) {
+            break;
+        }
+        std::cout << "Invalid date. Please use DD/MM/YYYY with a real date.\n";
+    }
 
     while (true) {
         std::cout << "Type: ";
@@ -116,7 +177,16 @@ void loadExpenses(std::vector<Expense>& expenses) {
 // Prints all recorded expenses to the console.
 void showAllExpenses(const std::vector<Expense>& expenses) {
     for (std::size_t i = 0; i < expenses.size(); ++i) {
+        int day = 0;
+        int month = 0;
+        int year = 0;
+        std::string weekday = "Unknown";
+        if (parseDate(expenses[i].date, day, month, year)) {
+            weekday = dayOfWeek(day, month, year);
+        }
+
         std::cout << expenses[i].date << " | "
+                  << weekday << " | "
                   << expenses[i].type << " | "
                   << expenses[i].amount << " | "
                   << expenses[i].description << '\n';
