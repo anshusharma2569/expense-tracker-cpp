@@ -1,4 +1,5 @@
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <sstream>
@@ -193,6 +194,89 @@ void showAllExpenses(const std::vector<Expense>& expenses) {
     }
 }
 
+// Checks MM/YYYY format and extracts month and year if valid.
+bool parseMonthYear(const std::string& text, int& month, int& year) {
+    if (text.size() != 7 || text[2] != '/') {
+        return false;
+    }
+
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        if (i == 2) {
+            continue;
+        }
+        if (text[i] < '0' || text[i] > '9') {
+            return false;
+        }
+    }
+
+    month = (text[0] - '0') * 10 + (text[1] - '0');
+    year = (text[3] - '0') * 1000 + (text[4] - '0') * 100 +
+           (text[5] - '0') * 10 + (text[6] - '0');
+
+    return month >= 1 && month <= 12 && year > 0;
+}
+
+// Asks the user for a valid MM/YYYY month and year.
+void askMonthYear(int& month, int& year) {
+    std::string input;
+    while (true) {
+        std::cout << "Month (MM/YYYY): ";
+        std::getline(std::cin, input);
+        if (parseMonthYear(input, month, year)) {
+            break;
+        }
+        std::cout << "Invalid month. Please use MM/YYYY (01 to 12).\n";
+    }
+}
+
+// Prints all expenses for a user-chosen month.
+void showExpensesForMonth(const std::vector<Expense>& expenses) {
+    int targetMonth = 0;
+    int targetYear = 0;
+    askMonthYear(targetMonth, targetYear);
+
+    bool found = false;
+    for (std::size_t i = 0; i < expenses.size(); ++i) {
+        int day = 0;
+        int month = 0;
+        int year = 0;
+        if (parseDate(expenses[i].date, day, month, year) &&
+            month == targetMonth && year == targetYear) {
+            std::cout << expenses[i].date << " | "
+                      << dayOfWeek(day, month, year) << " | "
+                      << expenses[i].type << " | "
+                      << expenses[i].amount << " | "
+                      << expenses[i].description << '\n';
+            found = true;
+        }
+    }
+
+    if (!found) {
+        std::cout << "No expenses found for that month.\n";
+    }
+}
+
+// Prints the total amount spent in a user-chosen month.
+void showMonthTotal(const std::vector<Expense>& expenses) {
+    int targetMonth = 0;
+    int targetYear = 0;
+    askMonthYear(targetMonth, targetYear);
+
+    double total = 0.0;
+    for (std::size_t i = 0; i < expenses.size(); ++i) {
+        int day = 0;
+        int month = 0;
+        int year = 0;
+        if (parseDate(expenses[i].date, day, month, year) &&
+            month == targetMonth && year == targetYear) {
+            total += expenses[i].amount;
+        }
+    }
+
+    std::cout << std::fixed << std::setprecision(2)
+              << "Month total: " << total << '\n';
+}
+
 // Runs the main menu loop until the user chooses to exit.
 int main() {
     std::vector<Expense> expenses;
@@ -216,6 +300,10 @@ int main() {
             saveExpenses(expenses);
         } else if (choice == 2) {
             showAllExpenses(expenses);
+        } else if (choice == 3) {
+            showExpensesForMonth(expenses);
+        } else if (choice == 5) {
+            showMonthTotal(expenses);
         } else if (choice == 8) {
             break;
         } else {
