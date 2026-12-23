@@ -1,3 +1,4 @@
+#include <cctype>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -84,8 +85,82 @@ void printMenu() {
               << "Choose: ";
 }
 
+// Converts a string to lowercase for case-insensitive comparisons.
+std::string toLower(const std::string& text) {
+    std::string result = text;
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        result[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(result[i])));
+    }
+    return result;
+}
+
+// Saves all expense types to types.txt, one per line.
+void saveTypes(const std::vector<std::string>& types) {
+    std::ofstream file("types.txt");
+    if (!file) {
+        return;
+    }
+
+    for (std::size_t i = 0; i < types.size(); ++i) {
+        file << types[i] << '\n';
+    }
+}
+
+// Loads expense types from types.txt, or sets the default list if missing.
+void loadTypes(std::vector<std::string>& types) {
+    std::ifstream file("types.txt");
+    if (file) {
+        std::string line;
+        while (std::getline(file, line)) {
+            if (!line.empty()) {
+                types.push_back(line);
+            }
+        }
+    }
+
+    if (types.empty()) {
+        types.push_back("Food");
+        types.push_back("Rent");
+        types.push_back("Groceries");
+        types.push_back("Travel");
+        types.push_back("Other");
+    }
+}
+
+// Asks the user for a new expense type and saves it if valid and not a duplicate.
+void addExpenseType(std::vector<std::string>& types) {
+    std::string newType;
+    while (true) {
+        std::cout << "New expense type: ";
+        std::getline(std::cin, newType);
+        if (newType.empty()) {
+            std::cout << "Type cannot be empty. Please try again.\n";
+            continue;
+        }
+
+        bool exists = false;
+        std::string lowerNew = toLower(newType);
+        for (std::size_t i = 0; i < types.size(); ++i) {
+            if (toLower(types[i]) == lowerNew) {
+                exists = true;
+                break;
+            }
+        }
+
+        if (exists) {
+            std::cout << "That type already exists. Please try again.\n";
+            continue;
+        }
+
+        types.push_back(newType);
+        saveTypes(types);
+        std::cout << "Type added.\n";
+        break;
+    }
+}
+
 // Asks the user for expense details and adds a valid expense to the list.
-void addExpense(std::vector<Expense>& expenses) {
+void addExpense(std::vector<Expense>& expenses, const std::vector<std::string>& types) {
     Expense item;
 
     int day = 0;
@@ -100,13 +175,21 @@ void addExpense(std::vector<Expense>& expenses) {
         std::cout << "Invalid date. Please use DD/MM/YYYY with a real date.\n";
     }
 
+    for (std::size_t i = 0; i < types.size(); ++i) {
+        std::cout << (i + 1) << ". " << types[i] << '\n';
+    }
+    int typeChoice = 0;
     while (true) {
-        std::cout << "Type: ";
-        std::getline(std::cin, item.type);
-        if (!item.type.empty()) {
+        std::cout << "Choose type (1-" << types.size() << "): ";
+        if (std::cin >> typeChoice && typeChoice >= 1 &&
+            static_cast<std::size_t>(typeChoice) <= types.size()) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            item.type = types[static_cast<std::size_t>(typeChoice - 1)];
             break;
         }
-        std::cout << "Type cannot be empty. Please try again.\n";
+        std::cout << "Invalid choice. Please enter a number from 1 to " << types.size() << ".\n";
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 
     while (true) {
@@ -408,7 +491,9 @@ void showWeekTotal(const std::vector<Expense>& expenses) {
 // Runs the main menu loop until the user chooses to exit.
 int main() {
     std::vector<Expense> expenses;
+    std::vector<std::string> types;
     loadExpenses(expenses);
+    loadTypes(types);
     int choice = 0;
 
     while (true) {
@@ -424,7 +509,7 @@ int main() {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
         if (choice == 1) {
-            addExpense(expenses);
+            addExpense(expenses, types);
             saveExpenses(expenses);
         } else if (choice == 2) {
             showAllExpenses(expenses);
@@ -436,6 +521,8 @@ int main() {
             showMonthTotal(expenses);
         } else if (choice == 6) {
             showWeekTotal(expenses);
+        } else if (choice == 7) {
+            addExpenseType(types);
         } else if (choice == 8) {
             break;
         } else {
