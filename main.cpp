@@ -137,6 +137,10 @@ void addExpenseType(std::vector<std::string>& types) {
             std::cout << "Type cannot be empty. Please try again.\n";
             continue;
         }
+if (newType.find(',') != std::string::npos) {
+    std::cout << "Type names cannot contain commas.\n";
+    continue;
+}
 
         bool exists = false;
         std::string lowerNew = toLower(newType);
