@@ -58,7 +58,10 @@ Requires a C++ compiler such as MinGW g++.
 - AGENTS.md: the rules I gave the AI coding agent
 
 ## What I learned
-(write 3 to 4 lines in your own words)
+- Planning first (README and SPEC) made the AI agent's code much easier to check, because I knew exactly what I wanted.
+- I built the program one small feature at a time and committed after each, so I could always undo a mistake.
+- I tested bad input on purpose and found a bug: a comma in a type name would break the CSV file. I fixed it myself.
+- I learned to read and run the agent's code before accepting it, and to handle wrong input like letters instead of numbers.
 
 ## Future ideas
 - Delete or edit an expense
