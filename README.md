@@ -37,3 +37,30 @@ Choose:
 ```
 15/12/2026 | Tuesday | Food | 250.00 | Lunch at canteen
 ```
+## Screenshot
+![Listof expenses](<Expense tracker list.png>) 
+
+![Expense tracker menu](<Expense tracker menu.png>)
+
+## How to build and run (Windows)
+Requires a C++ compiler such as MinGW g++.
+
+1. Clone the repo: `git clone https://github.com/anshusharma2569/expense-tracker-cpp.git`
+2. Go into the folder: `cd expense-tracker-cpp`
+3. Compile: `g++ -std=c++14 -Wall -Wextra main.cpp -o expense-tracker.exe`
+4. Run: `.\expense-tracker.exe`
+
+## Files
+- main.cpp: the whole program
+- expenses.csv: saved expenses (created automatically)
+- types.txt: saved expense types (created automatically)
+- SPEC.md: the plan I wrote before coding
+- AGENTS.md: the rules I gave the AI coding agent
+
+## What I learned
+(write 3 to 4 lines in your own words)
+
+## Future ideas
+- Delete or edit an expense
+- Search expenses by type
+- Show totals by type
