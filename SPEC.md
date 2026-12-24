@@ -20,3 +20,4 @@ The weekday is NOT saved. The program works it out from the date
 - Date must be a real date (no 31/02/2026) and must use the DD/MM/YYYY format
 - Type can't be empty
 - A comma in the description would break the CSV file, so replace each comma with a space when saving.
+Type names cannot contain commas.
